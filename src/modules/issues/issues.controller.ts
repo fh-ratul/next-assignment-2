@@ -1,0 +1,153 @@
+import type { Request, Response } from "express";
+import { issueService } from "./issues.service";
+
+const createIssue = async (req: Request, res: Response) => {
+  try {
+    const { title, description, type } = req.body;
+    const reporter_id = req.user!.id;
+
+    const result = await issueService.createIssueIntoDB(
+      { title, description, type },
+      reporter_id,
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Issue created successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+const formatIssue = (row: any) => {
+  const { reporter_id, reporter_name, reporter_role, ...rest } = row;
+  return {
+    ...rest,
+    reporter: {
+      id: reporter_id,
+      name: reporter_name,
+      role: reporter_role,
+    },
+  };
+};
+
+const getAllIssues = async (req: Request, res: Response) => {
+  try {
+    const filters: { sort?: string; status?: string; type?: string; search?: string } = {};
+    if (req.query.sort) filters.sort = req.query.sort as string;
+    if (req.query.status) filters.status = req.query.status as string;
+    if (req.query.type) filters.type = req.query.type as string;
+    if (req.query.search) filters.search = req.query.search as string;
+
+    const result = await issueService.getAllIssuesFromDB(filters);
+    const data = result.map(formatIssue);
+
+    res.status(200).json({
+      success: true,
+      message: "Issues retrieved successfully",
+      data,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+const getSingleIssue = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const result = await issueService.getSingleIssueFromDB(id);
+
+    if (!result) {
+      res.status(404).json({
+        success: false,
+        message: "Issue not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Issue retrieved successfully",
+      data: formatIssue(result),
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+const updateIssue = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const payload = req.body;
+    const result = await issueService.updateIssueInDB(id, payload);
+
+    if (!result) {
+      res.status(404).json({
+        success: false,
+        message: "Issue not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Issue updated successfully",
+      data: formatIssue(result),
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+const deleteIssue = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const result = await issueService.deleteIssueFromDB(id);
+
+    if (!result) {
+      res.status(404).json({
+        success: false,
+        message: "Issue not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Issue deleted successfully",
+      data: formatIssue(result),
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+export const issueController = {
+  createIssue,
+  getAllIssues,
+  getSingleIssue,
+  updateIssue,
+  deleteIssue,
+};
