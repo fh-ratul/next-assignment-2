@@ -128,33 +128,38 @@ const getSingleIssue = async (req: Request, res: Response) => {
   }
 };
 
-const updateIssue = async (req: Request, res: Response) => {
-  try {
-    const id = Number(req.params.id);
-    const payload = req.body;
-    const result = await issueService.updateIssueInDB(id, payload);
-
-    if (!result) {
-      res.status(404).json({
+const updateSingleIssue = async(req: Request, res: Response)=>{
+try {
+  const {id} = req.params;
+  const {title, description, type} = req.body;
+  const result  = await issueService.updateIssueInDB(req.body, id as string);
+  if (!result) {
+      sendResponse(res, {
+        statusCode: 404,
         success: false,
-        message: "Issue not found",
+        message: 'Issue not found',
       });
-      return;
+    return;
     }
-
-    res.status(200).json({
+  sendResponse(res, {
+      statusCode: 200,
       success: true,
-      message: "Issue updated successfully",
-      data: formatIssue(result),
+      message: 'Issue updated successfully',
+      data: result,
     });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-      error: error,
-    });
-  }
-};
+  
+
+} catch (error: any) {
+  
+  sendResponse(res, { statusCode: 500, success: false, message: 'Failed to retrieve issues' });
+}
+
+
+
+
+
+
+}
 
 const deleteIssue = async (req: Request, res: Response) => {
   try {
@@ -187,6 +192,6 @@ export const issueController = {
   createIssue,
   getAllIssues,
   getSingleIssue,
-  updateIssue,
+  updateSingleIssue,
   deleteIssue,
 };

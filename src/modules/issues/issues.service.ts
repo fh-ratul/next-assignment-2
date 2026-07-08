@@ -70,38 +70,20 @@ const getSingleIssueFromDB = async (id: number) => {
   return result.rows[0] || null;
 };
 
-const updateIssueInDB = async (
-  id: number,
-  payload: Partial<Pick<Issue, "title" | "description" | "type" | "status">>,
-) => {
-  const fields: string[] = [];
-  const values: any[] = [];
-  let paramIndex = 1;
+const updateIssueInDB = async(payload: Issue, id: string)=>{
 
-  for (const [key, value] of Object.entries(payload)) {
-    if (value !== undefined) {
-      fields.push(`${key} = $${paramIndex}`);
-      values.push(value);
-      paramIndex++;
+
+    const {title, description, type} = payload;
+    const result = await pool.query(`
+    UPDATE issues 
+    SET 
+    title=$1, 
+    description=$2, 
+    type=$3
+    WHERE id=$4
+    RETURNING *`,[title, description, type, id]);
+    return result.rows[0] || null
     }
-  }
-
-  if (fields.length === 0) {
-    const existing = await pool.query("SELECT * FROM issues WHERE id = $1", [
-      id,
-    ]);
-    return existing.rows[0] || null;
-  }
-
-  fields.push(`updated_at = NOW()`);
-  values.push(id);
-
-  const result = await pool.query(
-    `UPDATE issues SET ${fields.join(", ")} WHERE id = $${paramIndex} RETURNING *`,
-    values,
-  );
-  return result.rows[0] || null;
-};
 
 const deleteIssueFromDB = async (id: number) => {
   const result = await pool.query(
