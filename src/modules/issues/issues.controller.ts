@@ -1,29 +1,68 @@
 import type { Request, Response } from "express";
 import { issueService } from "./issues.service";
+import sendResponse from "../../utils/response";
 
-const createIssue = async (req: Request, res: Response) => {
-  try {
-    const { title, description, type } = req.body;
-    const reporter_id = req.user!.id;
 
-    const result = await issueService.createIssueIntoDB(
-      { title, description, type },
-      reporter_id,
-    );
+const createIssue = async(req: Request, res:Response)=>{
+    try {
 
-    res.status(201).json({
+        const {title, description, type} = req.body
+        const reporter_id = req.user!.id; 
+        if (!title || !description || !type) {
+      sendResponse(res, {
+        statusCode: 400,
+        success: false,
+        message: 'Title, description, and type are required',
+      });
+      return;
+    }
+
+    if (title.length > 150) {
+      sendResponse(res, {
+        statusCode: 400,
+        success: false,
+        message: 'Title must not exceed 150 characters',
+      });
+      return;
+    }
+
+    if (description.length < 20) {
+      sendResponse(res, {
+        statusCode: 400,
+        success: false,
+        message: 'Description must be at least 20 characters',
+      });
+      return;
+    }
+
+    if (type !== 'bug' && type !== 'feature_request') {
+      sendResponse(res, {
+        statusCode: 400,
+        success: false,
+        message: 'Type must be either bug or feature_request',
+      });
+      return;
+    }
+    
+    
+    
+    const issue = await issueService.createIssueIntoDB(req.body, reporter_id);
+    sendResponse(res, {
+      statusCode: 201,
       success: true,
-      message: "Issue created successfully",
-      data: result,
+      message: 'Issue created successfully',
+      data: issue,
     });
-  } catch (error: any) {
-    res.status(500).json({
+        
+    } catch (error: any) {
+        sendResponse(res, {
+      statusCode: 500,
       success: false,
       message: error.message,
-      error: error,
+      data: {},
     });
-  }
-};
+    }
+}
 
 const formatIssue = (row: any) => {
   const { reporter_id, reporter_name, reporter_role, ...rest } = row;

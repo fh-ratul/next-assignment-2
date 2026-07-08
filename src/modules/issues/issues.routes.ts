@@ -6,7 +6,7 @@ const router = Router();
 
 router.get("/", issueController.getAllIssues);
 router.get("/:id", issueController.getSingleIssue);
-router.post("/", auth("contributor", "maintainer"), issueController.createIssue);
+router.post("/", auth(), issueController.createIssue);
 router.patch("/:id", auth("contributor", "maintainer"), issueController.updateIssue);
 router.delete("/:id", auth("maintainer"), issueController.deleteIssue);
 
