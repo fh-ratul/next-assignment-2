@@ -51,13 +51,13 @@ const loginUserIntoDB = async (payload: {
     role: user.role
   };
 
-  const accessToken = jwt.sign(jwtpayload, config.secret as string, {
-    expiresIn: "5d",
+  const token = jwt.sign(jwtpayload, config.secret as string, {
+    expiresIn: "1d",
   });
 
   
-  delete userData.rows[0].password;
-  return { accessToken, user};
+  delete user.password;
+  return {token, user};
 };
 export const authService = {
   signupIntodb, loginUserIntoDB
