@@ -2,17 +2,15 @@ import type { Request, Response } from "express";
 import { issueService } from "./issues.service";
 import sendResponse from "../../utils/response";
 
-
-const createIssue = async(req: Request, res:Response)=>{
-    try {
-
-        const {title, description, type} = req.body
-        const reporter_id = req.user!.id; 
-        if (!title || !description || !type) {
+const createIssue = async (req: Request, res: Response) => {
+  try {
+    const { title, description, type } = req.body;
+    const reporter_id = req.user!.id;
+    if (!title || !description || !type) {
       sendResponse(res, {
         statusCode: 400,
         success: false,
-        message: 'Title, description, and type are required',
+        message: "Title, description, and type are required",
       });
       return;
     }
@@ -21,7 +19,7 @@ const createIssue = async(req: Request, res:Response)=>{
       sendResponse(res, {
         statusCode: 400,
         success: false,
-        message: 'Title must not exceed 150 characters',
+        message: "Title must not exceed 150 characters",
       });
       return;
     }
@@ -30,39 +28,36 @@ const createIssue = async(req: Request, res:Response)=>{
       sendResponse(res, {
         statusCode: 400,
         success: false,
-        message: 'Description must be at least 20 characters',
+        message: "Description must be at least 20 characters",
       });
       return;
     }
 
-    if (type !== 'bug' && type !== 'feature_request') {
+    if (type !== "bug" && type !== "feature_request") {
       sendResponse(res, {
         statusCode: 400,
         success: false,
-        message: 'Type must be either bug or feature_request',
+        message: "Type must be either bug or feature_request",
       });
       return;
     }
-    
-    
-    
+
     const issue = await issueService.createIssueIntoDB(req.body, reporter_id);
     sendResponse(res, {
       statusCode: 201,
       success: true,
-      message: 'Issue created successfully',
+      message: "Issue created successfully",
       data: issue,
     });
-        
-    } catch (error: any) {
-        sendResponse(res, {
+  } catch (error: any) {
+    sendResponse(res, {
       statusCode: 500,
       success: false,
       message: error.message,
       data: {},
     });
-    }
-}
+  }
+};
 
 const formatIssue = (row: any) => {
   const { reporter_id, reporter_name, reporter_role, ...rest } = row;
@@ -78,7 +73,12 @@ const formatIssue = (row: any) => {
 
 const getAllIssues = async (req: Request, res: Response) => {
   try {
-    const filters: { sort?: string; status?: string; type?: string; search?: string } = {};
+    const filters: {
+      sort?: string;
+      status?: string;
+      type?: string;
+      search?: string;
+    } = {};
     if (req.query.sort) filters.sort = req.query.sort as string;
     if (req.query.status) filters.status = req.query.status as string;
     if (req.query.type) filters.type = req.query.type as string;
@@ -87,13 +87,23 @@ const getAllIssues = async (req: Request, res: Response) => {
     const result = await issueService.getAllIssuesFromDB(filters);
     const data = result.map(formatIssue);
 
-    res.status(200).json({
+    if (!result) {
+      sendResponse(res, {
+        statusCode: 404,
+        success: false,
+        message: "Issue not found",
+      });
+      return;
+    }
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Issues retrieved successfully",
-      data,
+      data: result,
     });
   } catch (error: any) {
-    res.status(500).json({
+    sendResponse(res, {
+      statusCode: 500,
       success: false,
       message: error.message,
       error: error,
@@ -107,20 +117,22 @@ const getSingleIssue = async (req: Request, res: Response) => {
     const result = await issueService.getSingleIssueFromDB(id);
 
     if (!result) {
-      res.status(404).json({
+      sendResponse(res, {
+        statusCode: 404,
         success: false,
         message: "Issue not found",
       });
       return;
     }
-
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Issue retrieved successfully",
-      data: formatIssue(result),
+      data: result,
     });
   } catch (error: any) {
-    res.status(500).json({
+    sendResponse(res, {
+      statusCode: 500,
       success: false,
       message: error.message,
       error: error,
@@ -128,62 +140,57 @@ const getSingleIssue = async (req: Request, res: Response) => {
   }
 };
 
-const updateSingleIssue = async(req: Request, res: Response)=>{
-try {
-  const {id} = req.params;
-  const {title, description, type} = req.body;
-  const result  = await issueService.updateIssueInDB(req.body, id as string);
-  if (!result) {
+const updateSingleIssue = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { title, description, type } = req.body;
+    const result = await issueService.updateIssueInDB(req.body, id as string);
+    if (!result) {
       sendResponse(res, {
         statusCode: 404,
-        success: false,
-        message: 'Issue not found',
-      });
-    return;
-    }
-  sendResponse(res, {
-      statusCode: 200,
-      success: true,
-      message: 'Issue updated successfully',
-      data: result,
-    });
-  
-
-} catch (error: any) {
-  
-  sendResponse(res, { statusCode: 500, success: false, message: 'Failed to retrieve issues' });
-}
-
-
-
-
-
-
-}
-
-const deleteIssue = async (req: Request, res: Response) => {
-  try {
-    const id = Number(req.params.id);
-    const result = await issueService.deleteIssueFromDB(id);
-
-    if (!result) {
-      res.status(404).json({
         success: false,
         message: "Issue not found",
       });
       return;
     }
-
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
-      message: "Issue deleted successfully",
-      data: formatIssue(result),
+      message: "Issue updated successfully",
+      data: result,
     });
   } catch (error: any) {
-    res.status(500).json({
+    sendResponse(res, {
+      statusCode: 500,
       success: false,
-      message: error.message,
-      error: error,
+      message: "Failed to retrieve issues",
+    });
+  }
+};
+
+const deleteIssue = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const result = await issueService.deleteIssueFromDB(id as string);
+    if (!result) {
+      sendResponse(res, {
+        statusCode: 404,
+        success: false,
+        message: "Issue not found",
+      });
+      return;
+    }
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Issue deleted successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: "Failed to retrieve issues",
     });
   }
 };

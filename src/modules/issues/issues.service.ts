@@ -85,7 +85,7 @@ const updateIssueInDB = async(payload: Issue, id: string)=>{
     return result.rows[0] || null
     }
 
-const deleteIssueFromDB = async (id: number) => {
+const deleteIssueFromDB = async (id: string) => {
   const result = await pool.query(
     "DELETE FROM issues WHERE id = $1 RETURNING *",
     [id],
